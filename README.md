@@ -5,6 +5,7 @@ Mobilna igra preživljavanja i izgradnje naselja na otoku, u pixel art stilu. Ti
 ## Igraj
 
 Otvori stranicu igre u pregledniku na mobitelu (Chrome), zatim **⋮ → Dodaj na početni zaslon → Instaliraj**. Nakon prvog učitavanja igra radi i bez interneta.
+[**IGRAJ**](https://kow097.github.io/Otocanin/)
 
 ## Značajke
 
