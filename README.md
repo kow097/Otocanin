@@ -5,7 +5,6 @@ Mobilna igra preživljavanja i izgradnje naselja na otoku, u pixel art stilu. Ti
 ## Igraj
 
 Otvori stranicu igre u pregledniku na mobitelu (Chrome), zatim **⋮ → Dodaj na početni zaslon → Instaliraj**. Nakon prvog učitavanja igra radi i bez interneta.
-[**IGRAJ**](https://kow097.github.io/Otocanin/)
 
 ## Značajke
 
@@ -30,10 +29,26 @@ Otvori stranicu igre u pregledniku na mobitelu (Chrome), zatim **⋮ → Dodaj n
 
 ## Upravljanje
 
+### Mobitel
 - **Dodir:** odabir i postavljanje
 - **Povlačenje:** pomicanje karte, označavanje zona
 - **Dva prsta:** približavanje; pomicanje karte tijekom crtanja ceste
 - **Držanje i puštanje:** pregled i postavljanje zgrade
+- **Ceste:** povlačenjem se crta ravna dionica; alat ostaje aktivan dok ne pritisneš Otkaži
+- **Otkaži:** prekida gradnju zgrade ili ceste; inače uklanja zadane poslove
+
+### Računalo
+| Radnja | Kontrola |
+|---|---|
+| Pomicanje kamere | WASD / strelice (Shift brže), povlačenje desnom ili srednjom tipkom |
+| Zum | kotačić miša, + / − |
+| Odabir i postavljanje | lijevi klik |
+| Natrag / zatvori | Esc, desni klik |
+| Ponovljena gradnja | alat ostaje aktivan do Esc ili desnog klika |
+| Pogled, Gradi, Otkaži, Ukloni, Ruši, Red | V, G, O, U, R, L |
+| Ljudi, Zone, Izbornik | P, Z, M |
+| Na otočanina, cijeli zaslon | C, F |
+| Pauza, brzina | razmaknica, 1 / 2 / 3 |
 
 ## Prvi koraci
 

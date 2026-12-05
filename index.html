@@ -199,7 +199,7 @@ body.land #mpage{max-height:100%}
   <button id="bQueue"><span>📋</span><b id="qn">Red</b></button>
 </div>
 <div id="start">
-  <div id="logo"><h1>🏝️ Otočanin</h1><p>Mali otok. Tvoje selo.</p></div>
+  <div id="logo"><h1>🏝️ Otočanin</h1><p>Mali otok. Tvoje selo.</p><small id="vers">v1.27.4</small></div>
   <div id="mmain" class="mbox">
     <button id="bPlay" hidden>▶ Nastavi</button>
     <button id="bNewStart">🏝️ Nova igra</button>
@@ -214,6 +214,7 @@ body.land #mpage{max-height:100%}
 </div>
 <script>
 'use strict';
+const PC = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const CFG = { W:200, H:200, TILE:16, CHUNK:20, MAXZ:6 };
 const T = { DEEP:0, WATER:1, SAND:2, GRASS:3, FOREST:4, ROCKY:5, MOUNT:6 };
 const O = { NONE:0, TREE:1, STONE:2, COAL:3, IRON:4, BUSH:5, BARE:6 };
@@ -426,7 +427,7 @@ const RECIPE = { furn:{at:'obrt',name:'Stolar',cost:{plank:3},out:2,time:12},
 const orders = {plank:100,bar:100,tool:true,bread:100,wine:100,oil:100,furn:100,cloth:100,pottery:100,cake:100,ware:100};
 let craftT = 0;
 const buildings = [], bAt = new Map();
-let pick = 'pile';
+let pick = null;
 const noGrow=new Set();
 const JOB = { clear:['🪓','Uklanjanje','#ff8a5a'], craft:['⚙️','Izrada','#ffffff'], pick:['🍓','Branje','#ff6fa8'], fish:['🎣','Ribolov','#ffffff'], farm:['🌾','Farma','#ffe95c'], build:['🔨','Gradnja','#d9a0ff'], chop:['🪓','Sječa','#ffb02e'], mine:['⛏️','Kopanje','#4ee0ff'], go:['🚶','Odlazak','#8cff66'] };
 const res = {food:0,fish:0,bread:0,grain:0,wood:0,stone:0,coal:0,iron:0,plank:0,bar:0,grapes:0,olives:0,wine:0,oil:0,flax:0,furn:0,cloth:0,pottery:0,cake:0,ware:0};
@@ -533,7 +534,8 @@ function place(tx,ty){
   money-=d.price||0;
   const b=addBuilding(pick,x,y,false), job={id:++jobId,type:'build',name:d.name,tasks:new Set()};
   const t={i:b.tiles[0],x,y,job,b,by:null}; job.tasks.add(t); b.tiles.forEach(n=>taskAt.set(n,t));
-  insertEarly(job); replan(); ver++; renderQueue(); msg('Nacrt: '+d.name+(pick==='mine'?' · '+lodeAt(x,y)[0]:'')); setMode('view');
+  insertEarly(job); replan(); ver++; renderQueue(); msg('Nacrt: '+d.name+(pick==='mine'?' · '+lodeAt(x,y)[0]:'')+(PC?' · Esc prekida':''));
+  if(!PC||pick==='harbor'||pick==='light'||PROJECTS[pick]){ pick=null; setMode('view'); }
 }
 function clearArea(x0,y0,x1,y1){
   const job={id:++jobId,type:'clear',tasks:new Set()}; let n=0;
@@ -1151,9 +1153,9 @@ let tut=-1;
 const has=t=>buildings.find(b=>b.type===t), built=t=>buildings.some(b=>b.type===t&&b.done);
 const TUT=[
   ['<b>Dobro došao na otok!</b><br>Ovdje gradiš malo selo. Otočani sami rade, ti im određuješ što i gdje.'],
-  ['<b>Kamera:</b> povuci prstom za pomicanje, s dva prsta zumiraj. 🎯 te vraća na otočanina, a mala karta skače po otoku.','#bHome'],
+  [PC?'<b>Kamera:</b> pomiči je s WASD ili povlačenjem mišem, a kotačićem zumiraj. 🎯 te vraća na otočanina, a mala karta skače po otoku.':'<b>Kamera:</b> povuci prstom za pomicanje, s dva prsta zumiraj. 🎯 te vraća na otočanina, a mala karta skače po otoku.','#bHome'],
   ['Dodirni <b>🔨 Gradi</b>.','[data-m=build]',()=>$('build').style.display==='block'||has('forestry')],
-  ['U kartici Poslovi odaberi <b>Šumariju</b> (prva je besplatna). Drži prst na slobodnoj travi i pusti. Ako smeta drveće, koristi 🪓 Ukloni.','[data-m=build]',()=>has('forestry')],
+  ['U kartici Poslovi odaberi <b>Šumariju</b> (prva je besplatna). '+(PC?'Klikni na slobodnu travu.':'Drži prst na slobodnoj travi i pusti.')+' Ako smeta drveće, koristi 🪓 Ukloni.','[data-m=build]',()=>has('forestry')],
   ['Otočanin gradi Šumariju. Vrijeme ubrzavaš gumbom <b>1×</b>.','#bSpeed',()=>built('forestry')],
   ['Radnici se zapošljavaju <b>sami</b>. Dodirni <b>Šumariju</b>: tu biraš ⚙️ Auto ili ✋ Ručno i povlačiš radnu zonu.','',()=>shownWork&&shownWork.type==='forestry'],
   ['Sagradi <b>Šator</b> (Gradi → Zgrade). Slobodan ležaj i dovoljno hrane privlače nove otočane.','[data-m=build]',()=>built('tent')||built('cabin')],
@@ -1257,7 +1259,7 @@ function startNew(n){ setSlot(n); newGame(); play(); save(); tut=-1; if(!tutDone
 let importTo=1;
 function newGame(){ generate(Math.random()*1e9|0); center(); hud(); }
 let inMenu=false, menuT=0, menuAt={x:0,y:0}, menuPage='';
-function play(){ started=true; inMenu=false; menuPage=''; document.body.classList.remove('inmenu'); initAudio(); goFull(); $('start').style.display='none'; }
+function play(){ started=true; inMenu=false; menuPage=''; document.body.classList.remove('inmenu'); initAudio(); if(!PC) goFull(); $('start').style.display='none'; }
 function demoVillage(){
   for(let k=0;k<12;k++){
     generate(Math.random()*1e9|0);
@@ -1322,7 +1324,7 @@ function page(k){
     p('<b>📋 Kako igrati</b>');
     p('🔨 <b>Gradi → Poslovi:</b> počni Šumarijom (prva je besplatna), dodirni je i zaposli otočanina.');
     p('🏠 Kuće, hrana i odmor drže ljude sretnima i privlače nove: Selo do 25, Naselje 50, Grad 100.');
-    p('🖐️ Kamera: dva prsta, ili jedan u načinu Pogled.');
+    if(PC) PCHELP.forEach(p); else p('🖐️ Kamera: dva prsta, ili jedan u načinu Pogled.');
     p('⚒️ S 2 posla: dok je kvota 1. posla ispod 70%, otočanin 67% ide na njega; poslije 33%. Redoslijed mijenjaš s 🔁.');
     p('🌾 Farma daje žito, a Pekarnica od njega peče kruh. 🍓 🐟 🍞 su hrana.');
     p('🗼 <b>Cilj:</b> sagradi svjetionik uz more.');
@@ -1352,8 +1354,8 @@ function settings(q,btn){
   const pick_=(list,now,set)=>{ const r=row(); for(const [v,t] of list){ const x=btn(t,()=>{ set(v); },r); x.style.flex=1; if(now===v) x.className='on'; } };
   slider(q,'🔊 Glazba',musVol,v=>{ musVol=v; initAudio(); setMusic(); });
   slider(q,'🔊 Efekti',fxVol,v=>{ fxVol=v; soundOn=v>0; initAudio(); if(fxOut) fxOut.gain.value=fxLevel(); },()=>sfx('done'));
-  pick_([['auto','Auto'],['port','Vertikalno'],['land','Horizontalno']],view,setView);
-  pick_([[.75,'UI ×0.75'],[1,'UI ×1'],[1.25,'UI ×1.25']],uiScale,setScale);
+  if(!PC) pick_([['auto','Auto'],['port','Vertikalno'],['land','Horizontalno']],view,setView);
+  pick_([[.75,'UI ×0.75'],[1,'UI ×1'],[1.25,'UI ×1.25']].concat(PC?[[1.5,'UI ×1.5']]:[]),uiScale,setScale);
   btn(hq?'✨ Grafika: visoka':'🔋 Grafika: štedna',()=>{ hq=!hq; try{ localStorage.setItem('otocanin_hq',hq?1:0); }catch(e){} dirty=true; redo(); });
 }
 
@@ -1369,7 +1371,6 @@ function renderMenu(){
     if(ev) btn(EV[ev.type][0],()=>{ q.style.display='none'; showEvent(); });
   } else if(menuTab==='set'){
     settings(q,(t,fn,to=q)=>btn(t,fn,to));
-    btn('🧪 Test: otključaj trgovinu (+500 🪙)',x=>{ if(!x.dataset.ok){ x.dataset.ok=1; x.textContent='Sigurno? Dodirni opet'; return; } won=true; money+=500; ver++; hud(); q.style.display='none'; msg('⚓ Trgovina otključana: Gradi → Trgovina'); });
   } else {
     const p=document.createElement('p'); p.innerHTML=!won?'🎯 Cilj: sagradi <b>svjetionik</b> uz more.':'<b>'+STAGES[stage].name+'</b> · ⭐ ugled '+fame+'<br>'+(stage>1?(capital?'👑 Tvoj grad je prijestolnica!':'Do <b>👑 Prijestolnice</b> (Gradi → 🏛 Projekti):<br><small>'+capitalGoals().map(g=>(g[0]?'✔ ':'✖ ')+g[1]).join('<br>')+'</small>'):'Do razine <b>'+STAGES[stage+1].name+'</b>:<br><small>'+goals().map(g=>(g[0]?'✔ ':'✖ ')+g[1]).join('<br>')+'</small>'); q.appendChild(p);
     if(stage){ const n=document.createElement('p'); n.innerHTML='<b>Potrebe stanovnika</b><br><small>'+Object.entries(NEEDS).filter(([k,v])=>!v.stage||stage>=v.stage).map(([k,v])=>ICON[k]+' '+v.name+' '+Math.round(Math.min(1,cover[k]/(pawns.length*2||1))*100)+'%'+(v.stage?'':' (bonus)')).join('<br>')+'<br>Zalihe potreba puni Trgovačka kuća.</small>'; q.appendChild(n); }
@@ -1759,7 +1760,7 @@ function renderBuild(){
   for(const [k,t] of [['work','⚒️ Poslovi'],['main','🏠 Zgrade'],['fun','😊 Odmor'],['deco','🌷 Ukrasi'],['road','🛣 Ceste'],...(stage?[['grand','🏛 Projekti']]:[]),...(won?[['trade','⚓ Trgovina']]:[])]){ const x=document.createElement('button'); x.textContent=t; x.style.flex=1; if(k===buildTab) x.className='on'; x.onclick=()=>{ buildTab=k; renderBuild(); }; q.firstChild.appendChild(x); }
   if(buildTab==='road') for(const [k,t] of [[1,'Zemljana staza · besplatno'],[2,'Kamena cesta · 1'+ICON.stone+' po polju'],[0,'✖ Ukloni cestu']]){
     const n=document.createElement('button'); n.textContent=t; if(mode==='road'&&k===roadType) n.className='on';
-    n.onclick=()=>{ roadType=k; q.style.display='none'; setMode('road'); msg(k?'Povuci prstom cestu · dva prsta pomiču kartu':'Povuci preko ceste koju uklanjaš'); };
+    n.onclick=()=>{ roadType=k; q.style.display='none'; setMode('road'); msg(k?(PC?'Povuci ravnu cestu · Esc za kraj':'Povuci ravnu cestu · Otkaži za kraj'):'Povuci preko ceste koju uklanjaš'); };
     q.appendChild(n);
   }
   const grid=document.createElement('div'); grid.className='cards'; q.appendChild(grid);
@@ -1770,7 +1771,7 @@ function renderBuild(){
     n.innerHTML='<div class="frame"></div><b>'+d.name+'</b><small>'+d.s+'×'+d.s+(d.appeal&&won?' · ✨'+d.appeal:'')+'</small><small>'+cost+'</small>';
     n.firstChild.appendChild(preview(k));
     if(k===pick) n.className='on';
-    n.onclick=()=>{ pick=k; q.style.display='none'; msg('Drži, pomakni i pusti: '+d.name); };
+    n.onclick=()=>{ pick=k; q.style.display='none'; msg((PC?'Klikni za postavljanje (Esc prekida): ':'Drži, pomakni i pusti: ')+d.name); };
     grid.appendChild(n);
   }
 }
@@ -2554,12 +2555,9 @@ const canRoad=i=>walkable(i%CFG.W,i/CFG.W|0)&&!world.obj[i]&&!bAt.has(i)&&!plots
 const tileI=t=>t.x<0||t.y<0||t.x>=CFG.W||t.y>=CFG.H?-1:t.y*CFG.W+t.x;
 function extendTrail(t){
   if(tileI(t)<0) return;
-  let i=trail[trail.length-1], x=i%CFG.W, y=i/CFG.W|0;
-  while(x!==t.x||y!==t.y){
-    if(Math.abs(t.x-x)>=Math.abs(t.y-y)) x+=Math.sign(t.x-x); else y+=Math.sign(t.y-y);
-    const j=y*CFG.W+x;
-    if(j===trail[trail.length-2]) trail.pop(); else trail.push(j);
-  }
+  const x0=trail[0]%CFG.W, y0=trail[0]/CFG.W|0, flat=Math.abs(t.x-x0)>=Math.abs(t.y-y0), n=flat?t.x-x0:t.y-y0;
+  trail=[];
+  for(let k=0;k<=Math.abs(n);k++){ const d=k*Math.sign(n); trail.push((y0+(flat?0:d))*CFG.W+x0+(flat?d:0)); }
 }
 function layRoad(cells,type){
   let n=0, skip=0, short=0, back=0;
@@ -2652,11 +2650,12 @@ function setScale(v){ uiScale=v; try{ localStorage.setItem('otocanin_ui',v); }ca
 function resize(){
   dpr=Math.min(window.devicePixelRatio||1,2);
   const W=window.innerWidth, H=window.innerHeight, st=document.body.style;
-  rot=view!=='auto'&&(view==='land')!==(W>H);
+  rot=!PC&&view!=='auto'&&(view==='land')!==(W>H);
+  const us=uiScale*(PC?Math.max(1,Math.min(1.5,W/1500,H/850)):1);
   vw=rot?H:W; vh=rot?W:H;
   st.position=rot?'fixed':''; st.left=st.top=rot?'0':''; st.width=rot?vw+'px':''; st.height=rot?vh+'px':''; st.transformOrigin=rot?'0 0':''; st.transform=rot?'translateX('+W+'px) rotate(90deg)':'';
-  const u=$('ui').style; u.width=vw/uiScale+'px'; u.height=vh/uiScale+'px'; u.transform=uiScale===1?'':'scale('+uiScale+')';
-  const lw=vw/uiScale, cl=document.body.classList; st.setProperty('--w',lw+'px'); cl.toggle('land',vw>vh); cl.toggle('narrow',lw<680); cl.toggle('tiny',vw<vh&&lw<350);
+  const u=$('ui').style; u.width=vw/us+'px'; u.height=vh/us+'px'; u.transform=us===1?'':'scale('+us+')';
+  const lw=vw/us, cl=document.body.classList; st.setProperty('--w',lw+'px'); cl.toggle('land',vw>vh); cl.toggle('narrow',lw<680); cl.toggle('tiny',vw<vh&&lw<350);
   cv.width=Math.round(vw*dpr); cv.height=Math.round(vh*dpr);
   clampCam();
 }
@@ -2971,7 +2970,6 @@ function draw(){
   if(ghost){
     const d=BLD[pick], x=ghost.x-(d.s>>1), y=ghost.y-(d.s>>1), bad=blocker(x,y), a=sx(x*S), b=sy(y*S), ww=d.s*w;
     ctx.fillStyle=bad?'rgba(230,50,40,.4)':'rgba(90,230,90,.35)'; ctx.fillRect(a,b,ww,ww);
-    ctx.fillStyle='#ffffff40'; ctx.fillRect(0,b,vw,1); ctx.fillRect(0,b+ww,vw,1); ctx.fillRect(a,0,1,vh); ctx.fillRect(a+ww,0,1,vh);
     drawBuilding({type:pick,x,y,s:d.s,done:true,ghost:true,level:1,users:[],sleepers:[],tiles:[],got:{},cost:d.cost},a,b,ww);
     ctx.strokeStyle=bad?'#ff4a3a':'#7dff5c'; ctx.lineWidth=2; ctx.strokeRect(a,b,ww,ww);
     const lines=[bad||d.name]; if(pick==='mine') lines.push(lodeAt(x,y)[0],oddsText(x,y,1));
@@ -2989,7 +2987,6 @@ function draw(){
     const ww=(Math.abs(box.a.x-box.b.x)+1)*w, hh_=(Math.abs(box.a.y-box.b.y)+1)*w;
     ctx.fillRect(a,b,ww,hh_); ctx.strokeRect(a,b,ww,hh_);
   }
-  if(sel){ ctx.strokeStyle='#ffe14a'; ctx.lineWidth=2; ctx.strokeRect(sx(sel.x*S),sy(sel.y*S),w,w); }
   const mk_=left+','+top+','+z, t_=performance.now();
   if(t_-miniAt>400||mk_!==draw.mini){ miniAt=t_; draw.mini=mk_;
   mctx.drawImage(miniBase,0,0);
@@ -3011,7 +3008,7 @@ function loop(now){
   animate(dt*(speed&&!inMenu?1:0));
   if(speed) dirty=true;
   if(!inMenu&&now-uiT>200){ uiT=now; hud(); }
-  if(dirty&&(pawns.length<40||pts.size||now-drawnAt>30)){ dirty=false; drawnAt=now; draw(); }
+  if(dirty&&(PC||pawns.length<40||pts.size||now-drawnAt>30)){ dirty=false; drawnAt=now; draw(); }
 }
 
 const pts=new Map();
@@ -3025,17 +3022,21 @@ function tileAt(x,y){
   return { x:Math.floor((cam.x+(x-vw/2)/cam.z)/CFG.TILE), y:Math.floor((cam.y+(y-vh/2)/cam.z)/CFG.TILE) };
 }
 const areaMode=()=>mode==='clear'||mode==='chop'||mode==='mine'||mode==='food'||mode==='cancel'||mode==='zone';
+let drag=null;
 cv.addEventListener('pointerdown',e=>{
   cv.setPointerCapture(e.pointerId);
+  if(e.pointerType==='mouse'&&e.button){ e.preventDefault(); drag={...XY(e),b:e.button,d:0}; ghost=null; return; }
   $('queue').style.display=$('build').style.display=$('people').style.display=$('store').style.display=$('menu').style.display='none';
   if(!pts.size){ moved=0; multi=false; if(areaMode()){ const t=tileAt(XY(e).x,XY(e).y); box={a:t,b:t}; } }
-  if(!pts.size&&mode==='build') ghost=tileAt(XY(e).x,XY(e).y);
+  if(!pts.size&&mode==='build'&&pick) ghost=tileAt(XY(e).x,XY(e).y);
   if(!pts.size&&mode==='road'){ const i=tileI(tileAt(XY(e).x,XY(e).y)); trail=i<0?null:[i]; }
   pts.set(e.pointerId,XY(e));
   if(pts.size>1){ multi=true; box=null; ghost=null; trail=null; }
   dirty=true;
 });
 cv.addEventListener('pointermove',e=>{
+  if(drag){ const q=XY(e), dx=q.x-drag.x, dy=q.y-drag.y; drag.d+=Math.hypot(dx,dy); drag.x=q.x; drag.y=q.y; cam.x-=dx/cam.z; cam.y-=dy/cam.z; tip(); cv.style.cursor='grabbing'; return clampCam(); }
+  if(PC&&e.pointerType==='mouse') hover(e);
   if(!pts.has(e.pointerId)) return;
   const a=gesture();
   pts.set(e.pointerId,XY(e));
@@ -3051,10 +3052,11 @@ cv.addEventListener('pointermove',e=>{
   clampCam();
 });
 function release(e){
+  if(drag){ const d=drag; drag=null; if(d.b===2&&d.d<6&&e.type==='pointerup') back(); cv.style.cursor=''; return; }
   if(!pts.delete(e.pointerId)||pts.size) return;
   const ok=e.type==='pointerup';
-  if(mode==='road'){ const t=trail; trail=null; dirty=true; if(t&&ok&&!multi){ layRoad(t,roadType); if(t.length>1) setMode('view'); } return; }
-  if(ghost){ if(ok&&!multi&&document.elementFromPoint(e.clientX,e.clientY)===cv) place(ghost.x,ghost.y); ghost=null; dirty=true; return; }
+  if(mode==='road'){ const t=trail; trail=null; dirty=true; if(t&&ok&&!multi){ layRoad(t,roadType); } return; }
+  if(ghost){ if(ok&&!multi&&document.elementFromPoint(e.clientX,e.clientY)===cv) place(ghost.x,ghost.y); ghost=null; dirty=true; if(PC&&mode==='build') hover(e); return; }
   if(box&&ok&&!multi){
     const x0=Math.min(box.a.x,box.b.x), x1=Math.max(box.a.x,box.b.x), y0=Math.min(box.a.y,box.b.y), y1=Math.max(box.a.y,box.b.y);
     if(mode==='cancel') [...new Set([...taskAt].filter(([n])=>{ const x=n%CFG.W, y=n/CFG.W|0; return x>=x0&&x<=x1&&y>=y0&&y<=y1; }).map(e=>e[1]))].filter(t=>!t.job.zone).forEach(cancelTask);
@@ -3073,7 +3075,7 @@ function tap(x,y){
   if(tx<0||ty<0||tx>=CFG.W||ty>=CFG.H) return;
   if(mode==='go'){ const k=pawns.findIndex(p=>Math.round(p.x)===tx&&Math.round(p.y)===ty); if(k>=0) return select(k); }
   if(mode==='go') return addJob('go',tx,ty,tx,ty);
-  if(mode==='build') return place(tx,ty);
+  if(mode==='build') return pick?place(tx,ty):setMode('view');
   if(mode==='demolish') return demolishAt(tx,ty);
   sel={x:tx,y:ty};
   const i=ty*CFG.W+tx, p=pawnAt(x,y);
@@ -3138,6 +3140,10 @@ $('bZones').onclick=()=>{ const q=$('zones'), open=q.style.display!=='block'; ['
 ['bPeople','bQueue','bMenu'].forEach(i=>$(i).addEventListener('click',()=>{ $('zones').style.display='none'; dirty=true; }));
 document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>$('zones').style.display='none'));
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{
+  const again=b.dataset.m==='build'&&$('build').style.display==='block';
+  pick=null;
+  if(again){ $('build').style.display='none'; return setMode('view'); }
+  if(b.dataset.m==='cancel'&&(mode==='build'||mode==='road'||mode==='cancel')){ msg(mode==='cancel'?'':'Gradnja prekinuta'); $('build').style.display='none'; sel=null; return setMode('view'); }
   mode=b.dataset.m; sel=null; demoSel=ghost=trail=null; dirty=true; if(mode==='demolish') msg('Dodirni zgradu'); if(mode==='clear') msg('Dodirni ili povuci preko stabala i grmlja');
   $('queue').style.display=$('people').style.display=$('store').style.display=$('menu').style.display='none';
   if(mode==='build'){ renderBuild(); $('build').style.display='block'; } else $('build').style.display='none';
@@ -3295,6 +3301,7 @@ html body #store>.job:first-child small${x}{color:#ffe0c0}
 #logo{padding:8px 18px 12px}
 #logo h1{font-size:46px!important}
 #logo p{margin-top:6px!important;color:#ffe9c0}
+#vers{display:block;margin-top:4px;font-size:13px;color:#d9a95e}
 body.land #logo h1{font-size:40px!important}
 ::-webkit-scrollbar{width:8px}
 ::-webkit-scrollbar-track{background:#c9a972}
@@ -3305,6 +3312,101 @@ const redden=n=>{ if(n.nodeType!==1) return; for(const b of n.matches('button')?
 new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(redden))).observe(document.body,{childList:true,subtree:true});
 redden(document.body); skinUI();
 try{ if(localStorage.getItem('otocanin_hq')==='0') hq=false; }catch(e){}
+const PCHELP=['🖱️ Kamera: WASD ili strelice (Shift brže), povlačenje desnom ili srednjom tipkom, kotačić zumira. C vraća na otočanina.',
+  '⌨️ V pogled · G gradi · O otkaži · U ukloni · R ruši · L red · P ljudi · Z zone · M izbornik · F cijeli zaslon.',
+  '⏯️ Razmaknica pauza · 1, 2, 3 brzina · +/− zum · Esc ili desni klik natrag.'];
+const tipEl=document.createElement('div'); tipEl.id='tip'; document.body.appendChild(tipEl);
+let mouse=null;
+function tip(text,x,y){ tipEl.style.display=text?'block':'none'; if(!text) return; tipEl.textContent=text; tipEl.style.left=Math.min(x+16,innerWidth-tipEl.offsetWidth-4)+'px'; tipEl.style.top=Math.min(y+18,innerHeight-tipEl.offsetHeight-4)+'px'; }
+function hover(e){
+  if(inMenu) return;
+  mouse={x:e.clientX,y:e.clientY};
+  const t=tileAt(e.clientX,e.clientY), i=tileI(t);
+  if(mode==='build'&&pick&&!pts.size&&$('build').style.display!=='block'){ ghost=t; dirty=true; }
+  cv.style.cursor=mode==='view'?'':'crosshair';
+  if(pts.size||i<0) return tip();
+  const p=pawnAt(e.clientX,e.clientY), b=bAt.get(i);
+  tip(p?'🧍 '+p.name+' · '+p.status:b?BLD[b.type].name:paths.has(i)?'':ONAME[world.obj[i]],e.clientX,e.clientY);
+}
+function back(){
+  const open=['queue','build','people','store','menu','zones','event'].filter(i=>getComputedStyle($(i)).display!=='none');
+  if(open.length){ open.forEach(i=>$(i).style.display='none'); if(mode!=='build'||!pick) setMode('view'); dirty=true; return true; }
+  if(mode!=='view'){ setMode('view'); msg(''); return true; }
+  sel=null; dirty=true; return false;
+}
+function zoomAt(f,x=vw/2,y=vh/2){
+  const wx=cam.x+(x-vw/2)/cam.z, wy=cam.y+(y-vh/2)/cam.z;
+  cam.z=Math.min(CFG.MAXZ,Math.max(minZoom(),cam.z*f));
+  cam.x=wx-(x-vw/2)/cam.z; cam.y=wy-(y-vh/2)/cam.z; clampCam();
+}
+function setSpeed(v){ speed=v; $('bSpeed').textContent=speed?speed+'×':'⏸'; dirty=true; }
+function initPC(){
+  document.body.classList.add('pc');
+  cv.addEventListener('wheel',e=>{ e.preventDefault(); if(inMenu) return; const d=e.deltaY*(e.deltaMode===1?33:1); zoomAt(Math.exp(-d*(e.ctrlKey?.01:.0016)),e.clientX,e.clientY); hover(e); },{passive:false});
+  addEventListener('wheel',e=>{ if(e.ctrlKey) e.preventDefault(); },{passive:false});
+  cv.addEventListener('pointerleave',()=>{ mouse=null; tip(); if(!pts.size){ ghost=null; dirty=true; } });
+  $('ui').addEventListener('pointerover',()=>tip());
+  document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('button'); if(b&&e.detail) b.blur(); });
+  const held=new Set(), DIR={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]};
+  const tool=m=>document.querySelector('[data-m='+m+']').click();
+  const press=id=>$(id).click();
+  const KEYS={v:()=>{ tool('view'); $('zones').style.display='none'; },g:()=>tool('build'),o:()=>tool('cancel'),u:()=>tool('clear'),r:()=>tool('demolish'),l:()=>press('bQueue'),p:()=>press('bPeople'),z:()=>press('bZones'),m:()=>press('bMenu'),c:center,f:()=>press('bFull'),
+    1:()=>setSpeed(1),2:()=>setSpeed(3),3:()=>setSpeed(10),'+':()=>zoomAt(1.25),'=':()=>zoomAt(1.25),'-':()=>zoomAt(.8)};
+  let before=1, t0=0, fast=false;
+  addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA/.test(e.target.nodeName)||inMenu||!started) return;
+    fast=e.shiftKey;
+    if(DIR[e.code]){ e.preventDefault(); held.add(e.code); return; }
+    if(e.code==='Space'){ e.preventDefault(); if(!e.repeat){ if(speed){ before=speed; setSpeed(0); } else setSpeed(before); } return; }
+    if(e.key==='Escape'){ if($('win').style.display==='flex') $('win').style.display='none'; else if(!back()) press('bMenu'); return; }
+    const f=KEYS[e.key.toLowerCase()]; if(f&&(!e.repeat||'+=-'.includes(e.key))){ e.preventDefault(); f(); }
+  });
+  addEventListener('keyup',e=>{ fast=e.shiftKey; held.delete(e.code); });
+  addEventListener('blur',()=>held.clear());
+  const pan=now=>{
+    requestAnimationFrame(pan);
+    const dt=Math.min(.05,(now-t0)/1000||0); t0=now;
+    if(!held.size||inMenu) return;
+    let x=0,y=0; for(const k of held){ x+=DIR[k][0]; y+=DIR[k][1]; }
+    cam.x+=Math.sign(x)*dt*(fast?1500:700)/cam.z; cam.y+=Math.sign(y)*dt*(fast?1500:700)/cam.z; clampCam();
+    if(mouse) hover({clientX:mouse.x,clientY:mouse.y});
+  };
+  requestAnimationFrame(pan);
+  const words=n=>{
+    if(n.nodeType===1){ const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT); while(w.nextNode()) words(w.currentNode); return; }
+    if(n.nodeType!==3||/^(SCRIPT|STYLE)$/.test(n.parentNode&&n.parentNode.nodeName)) return;
+    const t=n.data.replace(/Dodirni/g,'Klikni').replace(/dodirni/g,'klikni').replace(/dodirom/g,'klikom').replace(/Dodirom/g,'Klikom');
+    if(t!==n.data) n.data=t;
+  };
+  new MutationObserver(l=>{ for(const m of l) m.type==='characterData'?words(m.target):m.addedNodes.forEach(words); }).observe(document.body,{childList:true,characterData:true,subtree:true});
+  words(document.body);
+  for(const [id,t] of [['bSpeed','Brzina (1, 2, 3, razmaknica)'],['bHome','Na otočanina (C)'],['bZones','Zone (Z)'],['bPeople','Ljudi (P)'],['bFull','Cijeli zaslon (F)'],['bMenu','Izbornik (M)']]) $(id).title=t;
+  const x=':not(#x_):not(#y_)', P=['#queue','#build','#people','#store','#zones','#event'], all=f=>P.map(p=>'html body.pc '+p+x+(f||'')).join(',');
+  const st=document.createElement('style');
+  st.textContent=`
+body.pc #mini canvas{width:180px!important;height:180px!important;cursor:pointer}
+body.pc #info{width:310px;max-width:310px!important}
+html body.pc #side${x}{right:220px!important;top:10px!important}
+${all()}{left:0!important;right:0!important;top:auto!important;bottom:104px!important;margin:0 auto!important;width:560px!important;max-width:calc(100% - 30px)!important;max-height:calc(100% - 215px)!important}
+html body.pc #menu${x}{left:0!important;right:0!important;top:50%!important;bottom:auto!important;transform:translateY(-50%);margin:0 auto!important;width:480px!important;max-width:calc(100% - 30px)!important;max-height:calc(100% - 40px)!important;z-index:7}
+html body.pc #start${x}{flex-direction:column!important;justify-content:center!important;gap:30px!important;padding:20px!important}
+html body.pc #start .mbox{margin:0 auto;flex:0 1 auto;min-height:0;max-width:340px;overflow-y:auto}
+html body.pc #mpage${x}{max-width:520px!important;max-height:100%!important}
+html body.pc #tut.up${x}{left:15px!important;right:auto!important;margin:0!important;top:250px!important;bottom:auto!important;max-width:310px!important}
+html body.pc #event${x}{z-index:6}
+html body.pc #build${x} .cards{grid-template-columns:repeat(4,1fr)}
+body.pc #bar{gap:6px!important}
+html body.pc #bar button${x}{width:88px!important;position:relative}
+body.pc #bar button::after{position:absolute;top:0;right:2px;font-size:12px;opacity:.75}
+body.pc [data-m=view]::after{content:'V'}body.pc [data-m=build]::after{content:'G'}body.pc [data-m=cancel]::after{content:'O'}body.pc [data-m=clear]::after{content:'U'}body.pc [data-m=demolish]::after{content:'R'}body.pc #bQueue::after{content:'L'}
+body.pc button,body.pc .person,body.pc .card{cursor:pointer}
+body.pc button:disabled{cursor:default}
+html body.pc button${x}:hover:not(:disabled){filter:brightness(1.14)}
+body.pc #game{cursor:grab}
+#tip{display:none;position:fixed;z-index:20;pointer-events:none;background:#24150c;color:#ffe9c0;border:2px solid #b07f4c;padding:3px 8px;font-size:15px;max-width:320px}`;
+  document.head.appendChild(st);
+}
+if(PC) initPC();
 generate(Math.random()*1e9|0);
 resize(); mainMenu(); requestAnimationFrame(loop);
 </script>
